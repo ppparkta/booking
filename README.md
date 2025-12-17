@@ -24,7 +24,7 @@
     ```
 
 2. 다음 경로의 HTML 파일을 브라우저로 열어 커버리지를 확인할 수 있습니다.
-    
+
     ```text
     build/reports/jacoco/test/html/index.html
     ```
@@ -32,21 +32,29 @@
 ### 서버 애플리케이션 실행 방법
 
 1. 아래의 명령어를 통해 애플리케이션과 MySQL을 실행합니다.
-   - 애플리케이션: http://localhost:8080
-   - MySQL: localhost:3306
+    - 애플리케이션: http://localhost:8080
+    - MySQL: localhost:3306
 
     ```shell
     docker-compose up --build
     ```
 
 2. 아래의 명령어를 통해 애플리케이션과 데이터베이스를 종료합니다.
-   - Docker volume을 포함하여 컨테이너를 정리합니다.
+    - Docker volume을 포함하여 컨테이너를 정리합니다.
 
     ```shell
     docker-compose down -v 
     ```
 
 ## 요구사항 명세
+
+### 사용자
+
+- [x] 이름과 생년월일을 입력하여 사용자를 등록합니다.
+- [x] 등록된 사용자에게는 고유한 사용자 ID가 부여됩니다.
+- [x] 동일한 이름과 생년월일로 중복 등록이 가능합니다. (동명이인 허용)
+- [x] 이름은 1자 이상이어야 합니다.
+- [x] 생년월일은 유효한 날짜여야 하며, 미래 날짜는 허용되지 않습니다.
 
 ## 기타
 
