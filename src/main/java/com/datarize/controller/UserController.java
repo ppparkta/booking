@@ -6,6 +6,7 @@ import com.datarize.dto.response.UserReservationResponse;
 import com.datarize.service.ReservationQueryService;
 import com.datarize.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -48,8 +49,17 @@ public class UserController {
         return userService.register(request);
     }
 
+    @Operation(
+            summary = "사용자 예약 목록 조회", description = "특정 사용자의 예약 목록과 예약된 좌석 정보를 조회합니다.",
+            responses = {
+                    @ApiResponse(responseCode = "200", description = "예약 목록 조회 성공",
+                            content = @Content(schema = @Schema(implementation = UserReservationResponse.class))),
+                    @ApiResponse(responseCode = "404", description = "존재하지 않는 사용자")
+            }
+    )
     @GetMapping("/{userId}/reservations")
     public List<UserReservationResponse> getUserReservations(
+            @Parameter(description = "사용자 ID", example = "1", required = true)
             @PathVariable Long userId
     ) {
         return reservationQueryService.findUserReservations(userId);

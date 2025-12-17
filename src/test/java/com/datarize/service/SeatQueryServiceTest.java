@@ -3,8 +3,8 @@ package com.datarize.service;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
 
 import com.datarize.domain.Schedule;
-import com.datarize.domain.Seat;
-import com.datarize.domain.SeatAssignment;
+import com.datarize.domain.seat.Seat;
+import com.datarize.domain.seat.SeatAssignment;
 import com.datarize.domain.seat.SeatGrade;
 import com.datarize.domain.seat.SeatPrice;
 import com.datarize.domain.seat.SeatStatus;

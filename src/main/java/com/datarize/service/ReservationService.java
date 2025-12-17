@@ -2,7 +2,7 @@ package com.datarize.service;
 
 import com.datarize.domain.Reservation;
 import com.datarize.domain.Schedule;
-import com.datarize.domain.SeatAssignment;
+import com.datarize.domain.seat.SeatAssignment;
 import com.datarize.domain.seat.SeatStatus;
 import com.datarize.dto.request.ReservationCancelRequest;
 import com.datarize.dto.request.ReservationRequest;

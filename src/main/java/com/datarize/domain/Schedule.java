@@ -52,14 +52,6 @@ public class Schedule {
         return id;
     }
 
-    public LocalDate getShowDate() {
-        return showDate;
-    }
-
-    public LocalTime getShowTime() {
-        return showTime;
-    }
-
     public Show getShow() {
         return show;
     }

@@ -1,6 +1,6 @@
 package com.datarize.service;
 
-import com.datarize.domain.SeatAssignment;
+import com.datarize.domain.seat.SeatAssignment;
 import com.datarize.repository.SeatAssignmentRepository;
 import java.time.LocalDateTime;
 import java.util.List;

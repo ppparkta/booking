@@ -1,6 +1,7 @@
-package com.datarize.domain;
+package com.datarize.domain.seat;
 
-import com.datarize.domain.seat.SeatStatus;
+import com.datarize.domain.Reservation;
+import com.datarize.domain.Schedule;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

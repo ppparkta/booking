@@ -63,10 +63,8 @@ public class ReservationController {
     @PostMapping("/{reservationId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void cancel(
-
             @Parameter(description = "취소 예약 ID", example = "1", required = true)
             @PathVariable("reservationId") Long reservationId,
-
             @RequestBody ReservationCancelRequest request
     ) {
         reservationService.cancel(reservationId, request);

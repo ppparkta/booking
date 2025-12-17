@@ -51,10 +51,8 @@ public class ShowController {
     @PostMapping("/{scheduleId}/seats/hold")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void hold(
-
             @Parameter(description = "공연 회차 ID", example = "1", required = true)
             @PathVariable Long scheduleId,
-
             @RequestBody SeatHoldRequest request
     ) {
         seatHoldService.hold(scheduleId, request);
@@ -68,7 +66,6 @@ public class ShowController {
     )
     @GetMapping("/{scheduleId}/seats")
     public List<SeatDetailResponse> getSeats(
-
             @Parameter(description = "공연 회차 ID", example = "1", required = true)
             @PathVariable Long scheduleId
     ) {

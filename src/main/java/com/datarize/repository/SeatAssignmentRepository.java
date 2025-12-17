@@ -2,7 +2,7 @@ package com.datarize.repository;
 
 import static jakarta.persistence.LockModeType.PESSIMISTIC_WRITE;
 
-import com.datarize.domain.SeatAssignment;
+import com.datarize.domain.seat.SeatAssignment;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;

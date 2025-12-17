@@ -1,7 +1,5 @@
-package com.datarize.domain;
+package com.datarize.domain.seat;
 
-import com.datarize.domain.seat.SeatGrade;
-import com.datarize.domain.seat.SeatType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -41,10 +39,6 @@ public class Seat {
         this.colNo = colNo;
         this.grade = grade;
         this.type = type;
-    }
-
-    public boolean isCouple() {
-        return type == SeatType.COUPLE;
     }
 
     public Long getId() {

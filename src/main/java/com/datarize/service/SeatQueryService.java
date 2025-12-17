@@ -1,7 +1,7 @@
 package com.datarize.service;
 
-import com.datarize.domain.Seat;
-import com.datarize.domain.SeatAssignment;
+import com.datarize.domain.seat.Seat;
+import com.datarize.domain.seat.SeatAssignment;
 import com.datarize.domain.Show;
 import com.datarize.dto.response.SeatDetailResponse;
 import com.datarize.exception.custom.NotFoundException;

@@ -2,6 +2,8 @@ package com.datarize.domain;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.datarize.domain.seat.Seat;
+import com.datarize.domain.seat.SeatAssignment;
 import com.datarize.domain.seat.SeatStatus;
 import java.time.LocalDateTime;
 import org.assertj.core.api.SoftAssertions;
