@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 
 import com.datarize.domain.CardCompany;
+import com.datarize.domain.Reservation;
+import com.datarize.domain.ReservationStatus;
 import com.datarize.domain.Schedule;
 import com.datarize.domain.Seat;
 import com.datarize.domain.SeatAssignment;
@@ -13,10 +15,12 @@ import com.datarize.domain.seat.SeatGrade;
 import com.datarize.domain.seat.SeatPrice;
 import com.datarize.domain.seat.SeatStatus;
 import com.datarize.domain.seat.SeatType;
+import com.datarize.dto.request.ReservationCancelRequest;
 import com.datarize.dto.request.ReservationRequest;
 import com.datarize.dto.response.ReservationResponse;
 import com.datarize.exception.custom.InvalidRequestException;
 import com.datarize.exception.custom.NotFoundException;
+import com.datarize.repository.ReservationRepository;
 import com.datarize.repository.ScheduleRepository;
 import com.datarize.repository.SeatAssignmentRepository;
 import com.datarize.repository.SeatRepository;
@@ -64,6 +68,9 @@ class ReservationServiceTest {
 
     @Autowired
     SeatAssignmentRepository seatAssignmentRepository;
+
+    @Autowired
+    ReservationRepository reservationRepository;
 
     @Autowired
     FakePaymentProcessor paymentProcessor;
@@ -276,5 +283,134 @@ class ReservationServiceTest {
 
         SeatAssignment sa = seatAssignmentRepository.findAll().get(0);
         assertThat(sa.getStatus()).isEqualTo(SeatStatus.AVAILABLE);
+    }
+
+    @Nested
+    @DisplayName("예약 취소")
+    class CancelReservation {
+
+        Long userId;
+        Schedule schedule;
+        Reservation reservation;
+        SeatAssignment seat;
+
+        @BeforeEach
+        void setUpCancel() {
+            userId = userRepository.save(
+                    new User("user", LocalDate.now().minusYears(20))
+            ).getId();
+
+            Show show = showRepository.save(
+                    new Show("공연", new SeatPrice(1000, 1000, 1000, 1000))
+            );
+
+            schedule = scheduleRepository.save(
+                    new Schedule(
+                            LocalDate.now().plusDays(1),
+                            LocalTime.of(20, 0),
+                            false,
+                            show
+                    )
+            );
+
+            reservation = reservationRepository.save(
+                    new Reservation(userId, schedule)
+            );
+
+            Seat seatEntity = seatRepository.save(
+                    new Seat(1, 1, SeatGrade.VIP, SeatType.NORMAL)
+            );
+
+            seat = seatAssignmentRepository.save(
+                    createReservedSeatAssignment(schedule, seatEntity, reservation)
+            );
+        }
+
+        private SeatAssignment createReservedSeatAssignment(
+                Schedule schedule,
+                Seat seat,
+                Reservation reservation
+        ) {
+            SeatAssignment sa =
+                    new SeatAssignment(schedule, seat, SeatStatus.RESERVED);
+
+            sa.forceAssignReservation(reservation);
+            return sa;
+        }
+
+        @Test
+        @DisplayName("정상 예약 취소 시 취소 성공한다.")
+        void cancel_success() {
+            reservationService.cancel(
+                    reservation.getId(),
+                    new ReservationCancelRequest(userId)
+            );
+
+            Reservation cancelled =
+                    reservationRepository.findById(reservation.getId()).get();
+            SeatAssignment released =
+                    seatAssignmentRepository.findById(seat.getId()).get();
+
+            SoftAssertions.assertSoftly(softly -> {
+                softly.assertThat(cancelled.getStatus())
+                        .isEqualTo(ReservationStatus.CANCELLED);
+                softly.assertThat(released.getStatus())
+                        .isEqualTo(SeatStatus.AVAILABLE);
+                softly.assertThat(released.getReservation())
+                        .isNull();
+            });
+        }
+
+        @Test
+        @DisplayName("예약이 존재하지 않으면 취소 실패한다.")
+        void cancel_notFound() {
+            assertThatThrownBy(() ->
+                    reservationService.cancel(
+                            999L,
+                            new ReservationCancelRequest(userId)
+                    )
+            ).isInstanceOf(NotFoundException.class);
+        }
+
+        @Test
+        @DisplayName("본인 예약이 아니면 취소 불가하다.")
+        void cancel_notOwner() {
+            Long otherUser = userRepository.save(
+                    new User("other", LocalDate.now().minusYears(20))
+            ).getId();
+
+            assertThatThrownBy(() ->
+                    reservationService.cancel(
+                            reservation.getId(),
+                            new ReservationCancelRequest(otherUser)
+                    )
+            ).isInstanceOf(InvalidRequestException.class);
+        }
+
+        @Test
+        @DisplayName("공연 시작 이후에는 취소 불가하다.")
+        void cancel_afterShowStarted() {
+            schedule.forceStartInPast();
+
+            assertThatThrownBy(() ->
+                    reservationService.cancel(
+                            reservation.getId(),
+                            new ReservationCancelRequest(userId)
+                    )
+            ).isInstanceOf(InvalidRequestException.class);
+        }
+
+        @Test
+        @DisplayName("이미 취소된 예약은 다시 취소할 수 없다.")
+        void cancel_alreadyCancelled() {
+            reservation.cancel(LocalDateTime.now());
+
+            assertThatThrownBy(() ->
+                    reservationService.cancel(
+                            reservation.getId(),
+                            new ReservationCancelRequest(userId)
+                    )
+            ).isInstanceOf(InvalidRequestException.class);
+        }
     }
 }

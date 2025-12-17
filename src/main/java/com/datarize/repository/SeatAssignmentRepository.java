@@ -43,12 +43,14 @@ public interface SeatAssignmentRepository extends JpaRepository<SeatAssignment, 
             @Param("userId") Long userId
     );
 
-    SeatAssignment findBySeatId(Long id);
-
     @Query("""
                 SELECT sa
                 FROM SeatAssignment sa
                 WHERE sa.status = 'HOLD' AND sa.holdExpiredAt < :now
             """)
     List<SeatAssignment> findExpiredHolds(LocalDateTime now);
+
+    List<SeatAssignment> findAllByReservationId(Long reservationId);
+
+    SeatAssignment findBySeatId(Long id);
 }

@@ -28,8 +28,8 @@ public class SeatAssignment {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "status", nullable = false)
     @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
     private SeatStatus status;
 
     @Column(name = "hold_group_size", nullable = false)
@@ -49,6 +49,10 @@ public class SeatAssignment {
     @JoinColumn(name = "schedule_id", nullable = false)
     private Schedule schedule;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "reservation_id")
+    private Reservation reservation;
+
     protected SeatAssignment() {
     }
 
@@ -57,14 +61,9 @@ public class SeatAssignment {
         this.seat = seat;
         this.status = status;
         this.userId = null;
-        this.holdExpiredAt = defaultHoldExpiredAt(status);
-    }
-
-    private LocalDateTime defaultHoldExpiredAt(SeatStatus status) {
-        if (status == SeatStatus.HOLD) {
-            return LocalDateTime.now().plusMinutes(5);
-        }
-        return LocalDateTime.of(2099, 12, 31, 23, 59, 59);
+        this.holdGroupSize = 0;
+        this.holdExpiredAt = null;
+        this.reservation = null;
     }
 
     public void hold(Long userId, int holdGroupSize, LocalDateTime now) {
@@ -75,36 +74,47 @@ public class SeatAssignment {
         this.userId = userId;
         this.holdGroupSize = holdGroupSize;
         this.holdExpiredAt = now.plusMinutes(5);
+        this.reservation = null;
     }
 
     public void releaseIfExpired(LocalDateTime now) {
         if (status == SeatStatus.HOLD && holdExpiredAt.isBefore(now)) {
-            this.status = SeatStatus.AVAILABLE;
-            this.userId = null;
-            this.holdExpiredAt = null;
+            clearToAvailable();
         }
     }
 
     public void releaseImmediately() {
-        this.status = SeatStatus.AVAILABLE;
-        this.userId = null;
-        this.holdExpiredAt = LocalDateTime.of(2099, 12, 31, 23, 59, 59);
+        clearToAvailable();
     }
 
-    public void reserve() {
+    public void reserve(Reservation reservation) {
+        if (status != SeatStatus.HOLD) {
+            throw new IllegalStateException("HOLD 상태의 좌석만 예약할 수 있습니다.");
+        }
         this.status = SeatStatus.RESERVED;
+        this.reservation = reservation;
+        this.userId = null;
+        this.holdGroupSize = 0;
+        this.holdExpiredAt = null;
+    }
+
+    public void cancel() {
+        if (status != SeatStatus.RESERVED) {
+            throw new IllegalStateException("예약된 좌석만 취소할 수 있습니다.");
+        }
+        clearToAvailable();
+    }
+
+    private void clearToAvailable() {
+        this.status = SeatStatus.AVAILABLE;
+        this.userId = null;
+        this.holdGroupSize = 0;
+        this.holdExpiredAt = null;
+        this.reservation = null;
     }
 
     public Long getId() {
         return id;
-    }
-
-    public Seat getSeat() {
-        return seat;
-    }
-
-    public Schedule getSchedule() {
-        return schedule;
     }
 
     public SeatStatus getStatus() {
@@ -121,5 +131,21 @@ public class SeatAssignment {
 
     public int getHoldGroupSize() {
         return holdGroupSize;
+    }
+
+    public Seat getSeat() {
+        return seat;
+    }
+
+    public Schedule getSchedule() {
+        return schedule;
+    }
+
+    public Reservation getReservation() {
+        return reservation;
+    }
+
+    public void forceAssignReservation(Reservation reservation) {
+        this.reservation = reservation;
     }
 }

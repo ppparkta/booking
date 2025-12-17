@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@Transactional(readOnly = true)
 public class SeatQueryService {
 
     private final SeatAssignmentRepository seatAssignmentRepository;
@@ -25,7 +26,6 @@ public class SeatQueryService {
         this.scheduleRepository = scheduleRepository;
     }
 
-    @Transactional(readOnly = true)
     public List<SeatDetailResponse> getSeats(Long scheduleId) {
         validateSchedule(scheduleId);
 

@@ -2,13 +2,18 @@ package com.datarize.controller;
 
 import com.datarize.dto.request.UserRegisterRequest;
 import com.datarize.dto.response.SeatDetailResponse;
+import com.datarize.dto.response.UserReservationResponse;
+import com.datarize.service.ReservationQueryService;
 import com.datarize.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.List;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -21,9 +26,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class UserController {
 
     private final UserService userService;
+    private final ReservationQueryService reservationQueryService;
 
-    public UserController(UserService userService) {
+    public UserController(UserService userService, ReservationQueryService reservationQueryService) {
         this.userService = userService;
+        this.reservationQueryService = reservationQueryService;
     }
 
     @Operation(
@@ -39,5 +46,12 @@ public class UserController {
             @RequestBody UserRegisterRequest request
     ) {
         return userService.register(request);
+    }
+
+    @GetMapping("/{userId}/reservations")
+    public List<UserReservationResponse> getUserReservations(
+            @PathVariable Long userId
+    ) {
+        return reservationQueryService.findUserReservations(userId);
     }
 }

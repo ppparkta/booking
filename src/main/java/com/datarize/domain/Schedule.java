@@ -10,6 +10,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 @Entity
@@ -61,5 +62,14 @@ public class Schedule {
 
     public Show getShow() {
         return show;
+    }
+
+    public LocalDateTime getStartDateTime() {
+        return LocalDateTime.of(showDate, showTime);
+    }
+
+    public void forceStartInPast() {
+        this.showDate = LocalDate.now().minusDays(1);
+        this.showTime = LocalTime.of(0, 0);
     }
 }

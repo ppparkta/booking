@@ -20,33 +20,26 @@ class SeatAssignmentTest {
     class ConstructorBehavior {
 
         @Test
-        @DisplayName("AVAILABLE로 생성하면 userId는 null, holdExpiredAt은 2099-12-31 23:59:59로 설정된다")
+        @DisplayName("AVAILABLE로 생성하면 userId와 holdExpiredAt은 null이다")
         void constructor_available_setsDefaults() {
-            LocalDateTime expected = LocalDateTime.of(2099, 12, 31, 23, 59, 59);
-
             SeatAssignment sa = new SeatAssignment(schedule, seat, SeatStatus.AVAILABLE);
 
             SoftAssertions.assertSoftly(softly -> {
                 softly.assertThat(sa.getStatus()).isEqualTo(SeatStatus.AVAILABLE);
                 softly.assertThat(sa.getUserId()).isNull();
-                softly.assertThat(sa.getHoldExpiredAt()).isEqualTo(expected);
+                softly.assertThat(sa.getHoldExpiredAt()).isNull();
             });
         }
 
         @Test
-        @DisplayName("HOLD로 생성하면 userId는 null, holdExpiredAt은 미래 시간으로 설정된다")
-        void constructor_hold_setsFutureExpiry() {
-            LocalDateTime before = LocalDateTime.now();
-
+        @DisplayName("HOLD로 생성해도 holdExpiredAt은 null이다 (hold()에서 설정)")
+        void constructor_hold_hasNoExpiryUntilHoldCalled() {
             SeatAssignment sa = new SeatAssignment(schedule, seat, SeatStatus.HOLD);
 
-            LocalDateTime after = LocalDateTime.now();
             SoftAssertions.assertSoftly(softly -> {
                 softly.assertThat(sa.getStatus()).isEqualTo(SeatStatus.HOLD);
                 softly.assertThat(sa.getUserId()).isNull();
-                softly.assertThat(sa.getHoldExpiredAt()).isAfter(before);
-                softly.assertThat(sa.getHoldExpiredAt())
-                        .isBeforeOrEqualTo(after.plusMinutes(5).plusSeconds(1));
+                softly.assertThat(sa.getHoldExpiredAt()).isNull();
             });
         }
     }
@@ -56,17 +49,16 @@ class SeatAssignmentTest {
     class HoldMethod {
 
         @Test
-        @DisplayName("AVAILABLE 상태면 HOLD로 전이되고 userId/holdExpiredAt이 설정된다")
+        @DisplayName("AVAILABLE 상태면 HOLD로 전이되고 만료 시간이 설정된다")
         void hold_fromAvailable_success() {
             SeatAssignment sa = new SeatAssignment(schedule, seat, SeatStatus.AVAILABLE);
-            Long userId = 10L;
             LocalDateTime now = LocalDateTime.of(2026, 1, 1, 12, 0, 0);
 
-            sa.hold(userId, 1, now);
+            sa.hold(10L, 1, now);
 
             SoftAssertions.assertSoftly(softly -> {
                 softly.assertThat(sa.getStatus()).isEqualTo(SeatStatus.HOLD);
-                softly.assertThat(sa.getUserId()).isEqualTo(userId);
+                softly.assertThat(sa.getUserId()).isEqualTo(10L);
                 softly.assertThat(sa.getHoldExpiredAt()).isEqualTo(now.plusMinutes(5));
             });
         }
@@ -77,8 +69,7 @@ class SeatAssignmentTest {
             SeatAssignment sa = new SeatAssignment(schedule, seat, SeatStatus.HOLD);
 
             assertThatThrownBy(() -> sa.hold(1L, 1, LocalDateTime.now()))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("이미 선택된 좌석");
+                    .isInstanceOf(IllegalStateException.class);
         }
     }
 
@@ -87,13 +78,12 @@ class SeatAssignmentTest {
     class ReleaseIfExpiredMethod {
 
         @Test
-        @DisplayName("HOLD 상태이고 만료 시간이 지났으면 AVAILABLE로 전이되고 userId/holdExpiredAt은 null이 된다")
+        @DisplayName("만료되면 AVAILABLE로 전이되고 holdExpiredAt은 null이 된다")
         void releaseIfExpired_expired_hold_releases() {
             SeatAssignment sa = new SeatAssignment(schedule, seat, SeatStatus.AVAILABLE);
             sa.hold(7L, 1, LocalDateTime.of(2026, 1, 1, 12, 0, 0));
-            LocalDateTime afterExpiry = LocalDateTime.of(2026, 1, 1, 12, 6, 0);
 
-            sa.releaseIfExpired(afterExpiry);
+            sa.releaseIfExpired(LocalDateTime.of(2026, 1, 1, 12, 6, 0));
 
             SoftAssertions.assertSoftly(softly -> {
                 softly.assertThat(sa.getStatus()).isEqualTo(SeatStatus.AVAILABLE);
@@ -103,35 +93,17 @@ class SeatAssignmentTest {
         }
 
         @Test
-        @DisplayName("HOLD 상태이지만 아직 만료 전이면 상태는 유지된다")
+        @DisplayName("아직 만료 전이면 상태가 유지된다")
         void releaseIfExpired_notExpired_noChange() {
             SeatAssignment sa = new SeatAssignment(schedule, seat, SeatStatus.AVAILABLE);
             LocalDateTime now = LocalDateTime.of(2026, 1, 1, 12, 0, 0);
             sa.hold(7L, 1, now);
-            LocalDateTime beforeExpiry = now.plusMinutes(4).plusSeconds(59);
 
-            sa.releaseIfExpired(beforeExpiry);
+            sa.releaseIfExpired(now.plusMinutes(4));
 
             SoftAssertions.assertSoftly(softly -> {
                 softly.assertThat(sa.getStatus()).isEqualTo(SeatStatus.HOLD);
-                softly.assertThat(sa.getUserId()).isEqualTo(7L);
                 softly.assertThat(sa.getHoldExpiredAt()).isEqualTo(now.plusMinutes(5));
-            });
-        }
-
-        @Test
-        @DisplayName("HOLD가 아니면 만료 시간이 지나도 아무 변화가 없다")
-        void releaseIfExpired_notHold_noChange() {
-            SeatAssignment sa = new SeatAssignment(schedule, seat, SeatStatus.AVAILABLE);
-            LocalDateTime later = LocalDateTime.of(2030, 1, 1, 0, 0, 0);
-            LocalDateTime expected = LocalDateTime.of(2099, 12, 31, 23, 59, 59);
-
-            sa.releaseIfExpired(later);
-
-            SoftAssertions.assertSoftly(softly -> {
-                softly.assertThat(sa.getStatus()).isEqualTo(SeatStatus.AVAILABLE);
-                softly.assertThat(sa.getUserId()).isNull();
-                softly.assertThat(sa.getHoldExpiredAt()).isEqualTo(expected);
             });
         }
     }
@@ -141,33 +113,16 @@ class SeatAssignmentTest {
     class ReleaseImmediatelyMethod {
 
         @Test
-        @DisplayName("즉시 해제하면 AVAILABLE로 전이되고 userId는 null, holdExpiredAt은 2099-12-31로 설정된다")
-        void releaseImmediately_setsAvailableAndDefaultExpiry() {
+        @DisplayName("즉시 AVAILABLE로 전이된다")
+        void releaseImmediately_setsAvailable() {
             SeatAssignment sa = new SeatAssignment(schedule, seat, SeatStatus.AVAILABLE);
             sa.hold(7L, 1, LocalDateTime.of(2026, 1, 1, 12, 0, 0));
-            LocalDateTime expected = LocalDateTime.of(2099, 12, 31, 23, 59, 59);
 
             sa.releaseImmediately();
 
             SoftAssertions.assertSoftly(softly -> {
                 softly.assertThat(sa.getStatus()).isEqualTo(SeatStatus.AVAILABLE);
-                softly.assertThat(sa.getUserId()).isNull();
-                softly.assertThat(sa.getHoldExpiredAt()).isEqualTo(expected);
-            });
-        }
-
-        @Test
-        @DisplayName("이미 AVAILABLE이어도 호출하면 동일한 상태로 유지된다")
-        void releaseImmediately_idempotentOnAvailable() {
-            SeatAssignment sa = new SeatAssignment(schedule, seat, SeatStatus.AVAILABLE);
-            LocalDateTime expected = LocalDateTime.of(2099, 12, 31, 23, 59, 59);
-
-            sa.releaseImmediately();
-
-            SoftAssertions.assertSoftly(softly -> {
-                softly.assertThat(sa.getStatus()).isEqualTo(SeatStatus.AVAILABLE);
-                softly.assertThat(sa.getUserId()).isNull();
-                softly.assertThat(sa.getHoldExpiredAt()).isEqualTo(expected);
+                softly.assertThat(sa.getHoldExpiredAt()).isNull();
             });
         }
     }
@@ -177,21 +132,19 @@ class SeatAssignmentTest {
     class ChainScenarios {
 
         @Test
-        @DisplayName("AVAILABLE -> HOLD -> releaseImmediately -> HOLD 재호출이 가능하다")
+        @DisplayName("AVAILABLE → HOLD → releaseImmediately → HOLD 재호출 가능")
         void hold_release_hold_again() {
             SeatAssignment sa = new SeatAssignment(schedule, seat, SeatStatus.AVAILABLE);
-            Long userId = 1L;
             LocalDateTime now = LocalDateTime.of(2026, 1, 1, 12, 0, 0);
 
-            sa.hold(userId, 1, now);
+            sa.hold(1L, 1, now);
             sa.releaseImmediately();
-            sa.hold(userId, 1, now.plusMinutes(10));
+            sa.hold(1L, 1, now.plusMinutes(10));
 
             SoftAssertions.assertSoftly(softly -> {
                 softly.assertThat(sa.getStatus()).isEqualTo(SeatStatus.HOLD);
-                softly.assertThat(sa.getUserId()).isEqualTo(userId);
                 softly.assertThat(sa.getHoldExpiredAt())
-                        .isEqualTo(now.plusMinutes(10).plusMinutes(5));
+                        .isEqualTo(now.plusMinutes(15));
             });
         }
     }

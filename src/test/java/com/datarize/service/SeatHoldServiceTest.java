@@ -27,6 +27,7 @@ import org.assertj.core.api.SoftAssertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
@@ -192,11 +193,12 @@ public class SeatHoldServiceTest {
         @DisplayName("5분이 지나면 HOLD는 자동 해제된다")
         void holdExpiresAfterFiveMinutes() {
             // given
-            Long scheduleId = createSchedule();
-            Seat seat = createSeat(1, 1, SeatType.NORMAL);
-            assignSeat(scheduleId, seat, SeatStatus.HOLD);
+            Schedule schedule = Mockito.mock(Schedule.class);
+            Seat seat = Mockito.mock(Seat.class);
 
-            SeatAssignment sa = seatAssignmentRepository.findAll().get(0);
+            SeatAssignment sa =
+                    new SeatAssignment(schedule, seat, SeatStatus.AVAILABLE);
+            sa.hold(1L, 1, LocalDateTime.now());
 
             // when
             sa.releaseIfExpired(LocalDateTime.now().plusMinutes(6));
