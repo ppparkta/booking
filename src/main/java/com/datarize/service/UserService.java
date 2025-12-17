@@ -1,6 +1,6 @@
 package com.datarize.service;
 
-import com.datarize.controller.dto.request.UserRegisterRequest;
+import com.datarize.dto.request.UserRegisterRequest;
 import com.datarize.domain.User;
 import com.datarize.repository.UserRepository;
 import org.springframework.stereotype.Service;

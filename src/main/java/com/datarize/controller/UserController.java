@@ -1,12 +1,18 @@
 package com.datarize.controller;
 
-import com.datarize.controller.dto.request.UserRegisterRequest;
+import com.datarize.dto.request.UserRegisterRequest;
+import com.datarize.dto.response.SeatDetailResponse;
 import com.datarize.service.UserService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = "User API", description = "회원가입 및 회원 정보 조회")
@@ -20,9 +26,18 @@ public class UserController {
         this.userService = userService;
     }
 
+    @Operation(
+            summary = "회차별 좌석 조회", description = "특정 공연 회차의 좌석 정보와 상태를 조회합니다.",
+            responses = {
+                    @ApiResponse(responseCode = "200", description = "좌석 조회 성공", content = @Content(schema = @Schema(implementation = SeatDetailResponse.class))),
+                    @ApiResponse(responseCode = "404", description = "존재하지 않는 회차")
+            }
+    )
     @PostMapping
-    public Long register(@RequestBody UserRegisterRequest request) {
-        Long userId = userService.register(request);
-        return ResponseEntity.status(201).body(userId).getBody();
+    @ResponseStatus(HttpStatus.CREATED)
+    public Long register(
+            @RequestBody UserRegisterRequest request
+    ) {
+        return userService.register(request);
     }
 }

@@ -5,19 +5,31 @@ services:
     image: mysql:8.0
     container_name: datarize-mysql
     restart: always
-    env_file:
-      - .env
     ports:
       - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: performance
+      MYSQL_USER: performance_user
+      MYSQL_PASSWORD: performance_password
     volumes:
       - mysql-data:/var/lib/mysql
     command:
       - --character-set-server=utf8mb4
       - --collation-server=utf8mb4_unicode_ci
     healthcheck:
-      test: [ "CMD", "mysqladmin", "ping", "-h", "localhost", "-u${MYSQL_USER}", "-p${MYSQL_PASSWORD}" ]
-      interval: 10s
-      timeout: 5s
+      test:
+        [
+          "CMD",
+          "mysqladmin",
+          "ping",
+          "-h",
+          "localhost",
+          "-uroot",
+          "-prootpassword"
+        ]
+      interval: 5s
+      timeout: 10s
       retries: 5
       start_period: 20s
 
@@ -28,10 +40,12 @@ services:
     depends_on:
       mysql:
         condition: service_healthy
-    env_file:
-      - .env
     ports:
       - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/performance?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Seoul
+      SPRING_DATASOURCE_USERNAME: performance_user
+      SPRING_DATASOURCE_PASSWORD: performance_password
 
 volumes:
   mysql-data:

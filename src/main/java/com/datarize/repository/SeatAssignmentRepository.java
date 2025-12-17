@@ -1,0 +1,41 @@
+package com.datarize.repository;
+
+import com.datarize.domain.SeatAssignment;
+import com.datarize.domain.SeatStatus;
+import jakarta.persistence.LockModeType;
+import java.util.List;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.stereotype.Repository;
+
+@Repository
+public interface SeatAssignmentRepository extends JpaRepository<SeatAssignment, Long> {
+
+    @Query("""
+                SELECT sa
+                FROM SeatAssignment sa
+                JOIN FETCH sa.seat s
+                JOIN FETCH sa.schedule sc
+                JOIN FETCH sc.show sh
+                WHERE sc.id = :scheduleId
+            """)
+    List<SeatAssignment> findAllByScheduleId(Long scheduleId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+                SELECT sa
+                FROM SeatAssignment sa
+                WHERE sa.schedule.id = :scheduleId AND sa.seat.id IN :seatIds
+            """)
+    List<SeatAssignment> findForUpdate(
+            Long scheduleId,
+            List<Long> seatIds
+    );
+
+    List<SeatAssignment> findByScheduleIdAndUserIdAndStatus(
+            Long scheduleId,
+            Long userId,
+            SeatStatus status
+    );
+}
