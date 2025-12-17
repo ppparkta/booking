@@ -1,5 +1,7 @@
 package com.datarize.domain;
 
+import com.datarize.domain.seat.SeatGrade;
+import com.datarize.domain.seat.SeatType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

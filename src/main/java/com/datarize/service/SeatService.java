@@ -4,7 +4,7 @@ import com.datarize.domain.Seat;
 import com.datarize.domain.SeatAssignment;
 import com.datarize.domain.Show;
 import com.datarize.dto.response.SeatDetailResponse;
-import com.datarize.exception.NotFoundException;
+import com.datarize.exception.custom.NotFoundException;
 import com.datarize.repository.ScheduleRepository;
 import com.datarize.repository.SeatAssignmentRepository;
 import java.util.List;
@@ -17,7 +17,10 @@ public class SeatService {
     private final SeatAssignmentRepository seatAssignmentRepository;
     private final ScheduleRepository scheduleRepository;
 
-    public SeatService(SeatAssignmentRepository seatAssignmentRepository, ScheduleRepository scheduleRepository) {
+    public SeatService(
+            SeatAssignmentRepository seatAssignmentRepository,
+            ScheduleRepository scheduleRepository
+    ) {
         this.seatAssignmentRepository = seatAssignmentRepository;
         this.scheduleRepository = scheduleRepository;
     }

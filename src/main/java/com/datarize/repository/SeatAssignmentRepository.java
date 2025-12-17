@@ -1,12 +1,13 @@
 package com.datarize.repository;
 
+import static jakarta.persistence.LockModeType.PESSIMISTIC_WRITE;
+
 import com.datarize.domain.SeatAssignment;
-import com.datarize.domain.SeatStatus;
-import jakarta.persistence.LockModeType;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -22,20 +23,25 @@ public interface SeatAssignmentRepository extends JpaRepository<SeatAssignment, 
             """)
     List<SeatAssignment> findAllByScheduleId(Long scheduleId);
 
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Lock(PESSIMISTIC_WRITE)
     @Query("""
                 SELECT sa
                 FROM SeatAssignment sa
-                WHERE sa.schedule.id = :scheduleId AND sa.seat.id IN :seatIds
+                WHERE sa.schedule.id = :scheduleId
+                  AND sa.seat.id IN :seatIds
             """)
-    List<SeatAssignment> findForUpdate(
-            Long scheduleId,
-            List<Long> seatIds
+    List<SeatAssignment> findAllForUpdate(Long scheduleId, List<Long> seatIds);
+
+    @Lock(PESSIMISTIC_WRITE)
+    @Query("""
+                SELECT sa
+                FROM SeatAssignment sa
+                WHERE sa.schedule.id = :scheduleId AND sa.userId = :userId AND sa.status = 'HOLD'
+            """)
+    List<SeatAssignment> findUserHolds(
+            @Param("scheduleId") Long scheduleId,
+            @Param("userId") Long userId
     );
 
-    List<SeatAssignment> findByScheduleIdAndUserIdAndStatus(
-            Long scheduleId,
-            Long userId,
-            SeatStatus status
-    );
+    SeatAssignment findBySeatId(Long id);
 }

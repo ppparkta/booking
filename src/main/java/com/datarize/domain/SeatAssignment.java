@@ -1,5 +1,6 @@
 package com.datarize.domain;
 
+import com.datarize.domain.seat.SeatStatus;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -80,11 +81,10 @@ public class SeatAssignment {
         }
     }
 
-    public void reserve(Long userId) {
-        if (status != SeatStatus.HOLD || !this.userId.equals(userId)) {
-            throw new IllegalStateException("예약 불가");
-        }
-        this.status = SeatStatus.RESERVED;
+    public void releaseImmediately() {
+        this.status = SeatStatus.AVAILABLE;
+        this.userId = null;
+        this.holdExpiredAt = LocalDateTime.of(2099, 12, 31, 23, 59, 59);
     }
 
     public Long getId() {

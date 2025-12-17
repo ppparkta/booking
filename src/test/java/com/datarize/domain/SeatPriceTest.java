@@ -2,6 +2,8 @@ package com.datarize.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.datarize.domain.seat.SeatGrade;
+import com.datarize.domain.seat.SeatPrice;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

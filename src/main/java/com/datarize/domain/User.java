@@ -25,7 +25,7 @@ public class User {
     protected User() {
     }
 
-    private User(String name, LocalDate birthDate) {
+    public User(String name, LocalDate birthDate) {
         validate(name, birthDate);
         this.name = name;
         this.birthDate = birthDate;

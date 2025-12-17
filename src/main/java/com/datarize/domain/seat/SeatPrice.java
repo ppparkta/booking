@@ -1,4 +1,4 @@
-package com.datarize.domain;
+package com.datarize.domain.seat;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;

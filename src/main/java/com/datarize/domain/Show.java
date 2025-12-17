@@ -1,5 +1,6 @@
 package com.datarize.domain;
 
+import com.datarize.domain.seat.SeatPrice;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
