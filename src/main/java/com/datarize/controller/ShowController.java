@@ -3,7 +3,7 @@ package com.datarize.controller;
 import com.datarize.dto.request.SeatHoldRequest;
 import com.datarize.dto.response.SeatDetailResponse;
 import com.datarize.service.SeatHoldService;
-import com.datarize.service.SeatService;
+import com.datarize.service.SeatQueryService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -26,11 +26,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/shows")
 public class ShowController {
 
-    private final SeatService seatService;
+    private final SeatQueryService seatQueryService;
     private final SeatHoldService seatHoldService;
 
-    public ShowController(SeatService seatService, SeatHoldService seatHoldService) {
-        this.seatService = seatService;
+    public ShowController(SeatQueryService seatQueryService, SeatHoldService seatHoldService) {
+        this.seatQueryService = seatQueryService;
         this.seatHoldService = seatHoldService;
     }
 
@@ -72,6 +72,6 @@ public class ShowController {
             @Parameter(description = "공연 회차 ID", example = "1", required = true)
             @PathVariable Long scheduleId
     ) {
-        return seatService.getSeats(scheduleId);
+        return seatQueryService.getSeats(scheduleId);
     }
 }

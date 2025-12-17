@@ -12,12 +12,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-public class SeatService {
+public class SeatQueryService {
 
     private final SeatAssignmentRepository seatAssignmentRepository;
     private final ScheduleRepository scheduleRepository;
 
-    public SeatService(
+    public SeatQueryService(
             SeatAssignmentRepository seatAssignmentRepository,
             ScheduleRepository scheduleRepository
     ) {

@@ -3,6 +3,7 @@ package com.datarize.repository;
 import static jakarta.persistence.LockModeType.PESSIMISTIC_WRITE;
 
 import com.datarize.domain.SeatAssignment;
+import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -27,8 +28,7 @@ public interface SeatAssignmentRepository extends JpaRepository<SeatAssignment, 
     @Query("""
                 SELECT sa
                 FROM SeatAssignment sa
-                WHERE sa.schedule.id = :scheduleId
-                  AND sa.seat.id IN :seatIds
+                WHERE sa.schedule.id = :scheduleId AND sa.seat.id IN :seatIds
             """)
     List<SeatAssignment> findAllForUpdate(Long scheduleId, List<Long> seatIds);
 
@@ -44,4 +44,11 @@ public interface SeatAssignmentRepository extends JpaRepository<SeatAssignment, 
     );
 
     SeatAssignment findBySeatId(Long id);
+
+    @Query("""
+                SELECT sa
+                FROM SeatAssignment sa
+                WHERE sa.status = 'HOLD' AND sa.holdExpiredAt < :now
+            """)
+    List<SeatAssignment> findExpiredHolds(LocalDateTime now);
 }

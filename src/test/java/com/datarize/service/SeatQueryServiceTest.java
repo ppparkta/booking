@@ -28,8 +28,8 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.context.annotation.Import;
 
 @DataJpaTest
-@Import(SeatService.class)
-class SeatServiceTest {
+@Import(SeatQueryService.class)
+class SeatQueryServiceTest {
 
     @Autowired
     private ShowRepository showRepository;
@@ -44,7 +44,7 @@ class SeatServiceTest {
     private SeatAssignmentRepository seatAssignmentRepository;
 
     @Autowired
-    private SeatService seatService;
+    private SeatQueryService seatQueryService;
 
     @Autowired
     private TestEntityManager em;
@@ -83,7 +83,7 @@ class SeatServiceTest {
 
         // when
         List<SeatDetailResponse> result =
-                seatService.getSeats(schedule.getId());
+                seatQueryService.getSeats(schedule.getId());
 
         // then
         SoftAssertions.assertSoftly(softly -> {
@@ -141,7 +141,7 @@ class SeatServiceTest {
 
         // when
         List<SeatDetailResponse> result =
-                seatService.getSeats(schedule.getId());
+                seatQueryService.getSeats(schedule.getId());
 
         // then
         SoftAssertions.assertSoftly(softly -> {
@@ -171,7 +171,7 @@ class SeatServiceTest {
         Long invalidScheduleId = 999L;
 
         // when & then
-        assertThatThrownBy(() -> seatService.getSeats(invalidScheduleId))
+        assertThatThrownBy(() -> seatQueryService.getSeats(invalidScheduleId))
                 .isInstanceOf(NotFoundException.class)
                 .hasMessage("존재하지 않는 회차입니다.");
     }

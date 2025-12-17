@@ -32,10 +32,13 @@ public class SeatAssignment {
     @Enumerated(EnumType.STRING)
     private SeatStatus status;
 
-    @Column(name = "user_id", nullable = true)
+    @Column(name = "hold_group_size", nullable = false)
+    private int holdGroupSize;
+
+    @Column(name = "user_id")
     private Long userId;
 
-    @Column(name = "hold_expired_at", nullable = true)
+    @Column(name = "hold_expired_at")
     private LocalDateTime holdExpiredAt;
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -64,12 +67,13 @@ public class SeatAssignment {
         return LocalDateTime.of(2099, 12, 31, 23, 59, 59);
     }
 
-    public void hold(Long userId, LocalDateTime now) {
+    public void hold(Long userId, int holdGroupSize, LocalDateTime now) {
         if (status != SeatStatus.AVAILABLE) {
             throw new IllegalStateException("이미 선택된 좌석");
         }
         this.status = SeatStatus.HOLD;
         this.userId = userId;
+        this.holdGroupSize = holdGroupSize;
         this.holdExpiredAt = now.plusMinutes(5);
     }
 
@@ -85,6 +89,10 @@ public class SeatAssignment {
         this.status = SeatStatus.AVAILABLE;
         this.userId = null;
         this.holdExpiredAt = LocalDateTime.of(2099, 12, 31, 23, 59, 59);
+    }
+
+    public void reserve() {
+        this.status = SeatStatus.RESERVED;
     }
 
     public Long getId() {
@@ -109,5 +117,9 @@ public class SeatAssignment {
 
     public LocalDateTime getHoldExpiredAt() {
         return holdExpiredAt;
+    }
+
+    public int getHoldGroupSize() {
+        return holdGroupSize;
     }
 }

@@ -141,6 +141,10 @@ public class SeatHoldService {
 
     private void holdSeats(List<SeatAssignment> seats, Long userId) {
         LocalDateTime now = LocalDateTime.now();
-        seats.forEach(seat -> seat.hold(userId, now));
+        int groupSize = seats.size();
+
+        seats.forEach(seat -> {
+            seat.hold(userId, groupSize, now);
+        });
     }
 }

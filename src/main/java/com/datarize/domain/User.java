@@ -47,4 +47,8 @@ public class User {
     public Long getId() {
         return id;
     }
+
+    public LocalDate getBirthDate() {
+        return birthDate;
+    }
 }
