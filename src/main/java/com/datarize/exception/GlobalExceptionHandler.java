@@ -1,5 +1,6 @@
 package com.datarize.exception;
 
+import com.datarize.exception.custom.ErrorResponse;
 import com.datarize.exception.custom.InvalidRequestException;
 import com.datarize.exception.custom.NotFoundException;
 import com.datarize.exception.custom.SeatUnavailableException;

@@ -1,11 +1,11 @@
-package com.datarize.exception;
+package com.datarize.exception.custom;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
-@Schema(description = "에러 응답")
+@Schema(description = "에러 응답 공통 타입")
 public class ErrorResponse {
 
-    @Schema(example = "NOT_FOUND")
+    @Schema(example = "ScheduleNotFound")
     private final String code;
 
     @Schema(example = "존재하지 않는 회차입니다.")

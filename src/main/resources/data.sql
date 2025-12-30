@@ -47,6 +47,7 @@ FROM seat_rows sr
 INSERT INTO seat_assignment (
     status,
     user_id,
+    hold_group_size,
     hold_expired_at,
     seat_id,
     schedule_id
@@ -54,6 +55,7 @@ INSERT INTO seat_assignment (
 SELECT
     'AVAILABLE'            AS status,
     0                      AS user_id,
+    1                      AS hold_group_size,
     '2099-12-31 23:59:59'  AS hold_expired_at,
     s.id                   AS seat_id,
     sc.id                  AS schedule_id

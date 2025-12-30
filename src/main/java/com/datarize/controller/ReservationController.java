@@ -3,7 +3,7 @@ package com.datarize.controller;
 import com.datarize.dto.request.ReservationCancelRequest;
 import com.datarize.dto.request.ReservationRequest;
 import com.datarize.dto.response.ReservationResponse;
-import com.datarize.exception.ErrorResponse;
+import com.datarize.exception.custom.ErrorResponse;
 import com.datarize.service.ReservationService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -12,6 +12,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -60,7 +61,7 @@ public class ReservationController {
             }
     )
     @ApiResponse
-    @PostMapping("/{reservationId}")
+    @DeleteMapping("/{reservationId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void cancel(
             @Parameter(description = "취소 예약 ID", example = "1", required = true)
