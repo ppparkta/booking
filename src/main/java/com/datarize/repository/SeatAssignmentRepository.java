@@ -38,7 +38,7 @@ public interface SeatAssignmentRepository extends JpaRepository<SeatAssignment, 
                 FROM SeatAssignment sa
                 WHERE sa.schedule.id = :scheduleId AND sa.userId = :userId AND sa.status = 'HOLD'
             """)
-    List<SeatAssignment> findUserHolds(
+    List<SeatAssignment> findUserHoldsForUpdate(
             @Param("scheduleId") Long scheduleId,
             @Param("userId") Long userId
     );

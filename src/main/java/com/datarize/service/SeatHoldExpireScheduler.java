@@ -18,7 +18,7 @@ public class SeatHoldExpireScheduler {
     }
 
     @Transactional
-    @Scheduled(fixedDelay = 30_000)
+    @Scheduled(fixedDelay = 10_000)
     public void releaseExpiredHolds() {
         LocalDateTime now = LocalDateTime.now();
         List<SeatAssignment> expired = seatAssignmentRepository.findExpiredHolds(now);

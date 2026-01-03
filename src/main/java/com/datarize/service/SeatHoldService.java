@@ -135,7 +135,7 @@ public class SeatHoldService {
     }
 
     private void replacePreviousHolds(Long scheduleId, Long userId) {
-        seatAssignmentRepository.findUserHolds(scheduleId, userId)
+        seatAssignmentRepository.findUserHoldsForUpdate(scheduleId, userId)
                 .forEach(SeatAssignment::releaseImmediately);
     }
 

@@ -6,14 +6,10 @@ import com.datarize.service.SeatHoldService;
 import com.datarize.service.SeatQueryService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.parameters.RequestBody;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -34,20 +30,7 @@ public class ShowController {
         this.seatHoldService = seatHoldService;
     }
 
-    @Operation(
-            summary = "좌석 임시 배정", description = "사용자가 좌석을 임시 배정(HOLD)합니다.",
-            responses = {
-                    @ApiResponse(responseCode = "204", description = "좌석 임시 배정 성공"),
-                    @ApiResponse(responseCode = "400", description = "잘못된 요청 (좌석 개수 초과, 커플석 규칙 위반 등)",
-                            content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
-                    @ApiResponse(responseCode = "404", description = "존재하지 않는 회차 또는 사용자",
-                            content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
-                    @ApiResponse(responseCode = "409", description = "이미 선택된 좌석 포함",
-                            content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
-                    @ApiResponse(responseCode = "500", description = "서버 내부 오류",
-                            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-            }
-    )
+    @Operation(summary = "좌석 임시 배정", description = "사용자가 좌석을 임시 배정(HOLD)합니다.")
     @PostMapping("/{scheduleId}/seats/hold")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void hold(
@@ -58,12 +41,7 @@ public class ShowController {
         seatHoldService.hold(scheduleId, request);
     }
 
-    @Operation(summary = "회차별 좌석 조회", description = " 특정 공연 회차(scheduleId)에 대한 전체 좌석 목록을 조회합니다.",
-            responses = {
-                    @ApiResponse(responseCode = "200", description = "좌석 조회 성공"),
-                    @ApiResponse(responseCode = "404", description = "존재하지 않는 회차 ID")
-            }
-    )
+    @Operation(summary = "회차별 좌석 조회", description = " 특정 공연 회차(scheduleId)에 대한 전체 좌석 목록을 조회합니다.")
     @GetMapping("/{scheduleId}/seats")
     public List<SeatDetailResponse> getSeats(
             @Parameter(description = "공연 회차 ID", example = "1", required = true)

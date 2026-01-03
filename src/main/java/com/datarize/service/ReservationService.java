@@ -85,7 +85,7 @@ public class ReservationService {
 
     private List<SeatAssignment> loadAndValidateHoldSeats(ReservationRequest request) {
         List<SeatAssignment> seats =
-                seatAssignmentRepository.findUserHolds(
+                seatAssignmentRepository.findUserHoldsForUpdate(
                         request.scheduleId(),
                         request.userId()
                 );
