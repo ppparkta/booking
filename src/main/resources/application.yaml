@@ -21,6 +21,12 @@ spring:
       hibernate:
         format_sql: true
 
+  data:
+    redis:
+      host: redis
+      port: 6379
+      timeout: 3000ms
+
 springdoc:
   api-docs:
     path: /v3/api-docs
@@ -28,3 +34,9 @@ springdoc:
     path: /swagger-ui.html
     operations-sorter: method
     tags-sorter: alpha
+
+logging:
+  level:
+    root: info
+    com.datarize: info
+    org.hibernate.SQL: info

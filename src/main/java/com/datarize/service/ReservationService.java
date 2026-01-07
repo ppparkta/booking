@@ -18,6 +18,7 @@ import com.datarize.service.payment.PaymentRequest;
 import com.datarize.service.payment.PaymentResult;
 import com.datarize.service.price.PriceCalculator;
 import com.datarize.service.price.PriceResult;
+import com.datarize.service.redis.SeatHoldRedisService;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.Period;
@@ -34,6 +35,8 @@ public class ReservationService {
     private final ScheduleRepository scheduleRepository;
     private final SeatAssignmentRepository seatAssignmentRepository;
     private final ReservationRepository reservationRepository;
+    private final SeatHoldRedisService seatHoldRedisService;
+    private ReservationService self;
 
     public ReservationService(
             PriceCalculator priceCalculator,
@@ -41,7 +44,8 @@ public class ReservationService {
             UserRepository userRepository,
             ScheduleRepository scheduleRepository,
             SeatAssignmentRepository seatAssignmentRepository,
-            ReservationRepository reservationRepository
+            ReservationRepository reservationRepository,
+            SeatHoldRedisService seatHoldRedisService
     ) {
         this.priceCalculator = priceCalculator;
         this.paymentProcessor = paymentProcessor;
@@ -49,24 +53,95 @@ public class ReservationService {
         this.scheduleRepository = scheduleRepository;
         this.seatAssignmentRepository = seatAssignmentRepository;
         this.reservationRepository = reservationRepository;
+        this.seatHoldRedisService = seatHoldRedisService;
     }
 
-    @Transactional
-    public ReservationResponse reserve(ReservationRequest request) {
-        Schedule schedule = validateUserAndSchedule(request);
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setSelf(ReservationService self) {
+        this.self = self;
+    }
 
-        List<SeatAssignment> seats = loadAndValidateHoldSeats(request);
+    /**
+     * 예약 확정
+     * 트랜잭션 범위를 최소화하여 결제 API 호출 중에는 DB 커넥션을 점유하지 않음
+     */
+    public ReservationResponse reserve(ReservationRequest request) {
+        // 1. 검증 및 HOLD 조회 (트랜잭션 밖 - readOnly로 실행)
+        Schedule schedule = validateUserAndSchedule(request);
+        List<SeatAssignment> seats = self.loadAndValidateHoldSeatsReadOnly(request);
         PriceResult price = calculatePrice(seats, request);
 
-        payOrRelease(request, price, seats);
+        // 2. 결제 처리 (트랜잭션 밖 - 외부 API 호출)
+        PaymentResult paymentResult = paymentProcessor.pay(
+                new PaymentRequest(
+                        request.userId(),
+                        price.finalPrice(),
+                        request.cardCompany()
+                )
+        );
 
-        Reservation reservation = createReservation(request, schedule);
-        reserveSeats(seats, reservation);
+        if (!paymentResult.success()) {
+            // 결제 실패 시 Redis와 DB에서 HOLD 해제
+            List<Long> seatIds = seats.stream()
+                    .map(sa -> sa.getSeat().getId())
+                    .toList();
+            seatHoldRedisService.releaseSeats(request.scheduleId(), seatIds);
+            self.releaseHoldsInTransaction(request.scheduleId(), request.userId());
+            throw new InvalidRequestException("결제 실패");
+        }
+
+        // 3. 예약 확정 (트랜잭션 내 - DB 커넥션 점유 최소화)
+        Reservation reservation = self.confirmReservationWithTransaction(request, schedule);
+
+        // 4. Redis에서 HOLD 해제 (트랜잭션 밖)
+        List<Long> seatIds = seats.stream()
+                .map(sa -> sa.getSeat().getId())
+                .toList();
+        seatHoldRedisService.releaseSeats(request.scheduleId(), seatIds);
 
         return new ReservationResponse(
                 price.originalPrice(),
                 price.finalPrice()
         );
+    }
+
+    /**
+     * HOLD 조회 및 검증 - readOnly 트랜잭션
+     */
+    @Transactional(readOnly = true)
+    public List<SeatAssignment> loadAndValidateHoldSeatsReadOnly(ReservationRequest request) {
+        List<SeatAssignment> seats = seatAssignmentRepository.findUserHolds(
+                request.scheduleId(),
+                request.userId()
+        );
+        validateHoldSeats(seats);
+        return seats;
+    }
+
+    /**
+     * 예약 확정 - 쓰기 트랜잭션
+     */
+    @Transactional
+    public Reservation confirmReservationWithTransaction(ReservationRequest request, Schedule schedule) {
+        // HOLD 상태 재확인 (비관적 락 사용)
+        List<SeatAssignment> seats = seatAssignmentRepository.findUserHoldsForUpdate(
+                request.scheduleId(),
+                request.userId()
+        );
+        validateHoldSeats(seats);
+
+        Reservation reservation = createReservation(request, schedule);
+        reserveSeats(seats, reservation);
+        return reservation;
+    }
+
+    /**
+     * 결제 실패 시 HOLD 해제 - 쓰기 트랜잭션
+     */
+    @Transactional
+    public void releaseHoldsInTransaction(Long scheduleId, Long userId) {
+        List<SeatAssignment> seats = seatAssignmentRepository.findUserHolds(scheduleId, userId);
+        seats.forEach(SeatAssignment::releaseImmediately);
     }
 
     @Transactional
@@ -81,17 +156,6 @@ public class ReservationService {
     private Schedule validateUserAndSchedule(ReservationRequest request) {
         validateUser(request.userId());
         return validateSchedule(request.scheduleId());
-    }
-
-    private List<SeatAssignment> loadAndValidateHoldSeats(ReservationRequest request) {
-        List<SeatAssignment> seats =
-                seatAssignmentRepository.findUserHoldsForUpdate(
-                        request.scheduleId(),
-                        request.userId()
-                );
-
-        validateHoldSeats(seats);
-        return seats;
     }
 
     private void validateHoldSeats(List<SeatAssignment> seats) {
@@ -132,25 +196,6 @@ public class ReservationService {
                 youth,
                 cardDiscount
         );
-    }
-
-    private void payOrRelease(
-            ReservationRequest request,
-            PriceResult price,
-            List<SeatAssignment> seats
-    ) {
-        PaymentResult result = paymentProcessor.pay(
-                new PaymentRequest(
-                        request.userId(),
-                        price.finalPrice(),
-                        request.cardCompany()
-                )
-        );
-
-        if (!result.success()) {
-            seats.forEach(SeatAssignment::releaseImmediately);
-            throw new InvalidRequestException("결제 실패");
-        }
     }
 
     private Reservation createReservation(

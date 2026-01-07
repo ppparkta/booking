@@ -32,6 +32,13 @@ public interface SeatAssignmentRepository extends JpaRepository<SeatAssignment, 
             """)
     List<SeatAssignment> findAllForUpdate(Long scheduleId, List<Long> seatIds);
 
+    @Query("""
+                SELECT sa
+                FROM SeatAssignment sa
+                WHERE sa.schedule.id = :scheduleId AND sa.seat.id IN :seatIds
+            """)
+    List<SeatAssignment> findAllByScheduleIdAndSeatIdIn(Long scheduleId, List<Long> seatIds);
+
     @Lock(PESSIMISTIC_WRITE)
     @Query("""
                 SELECT sa
@@ -39,6 +46,16 @@ public interface SeatAssignmentRepository extends JpaRepository<SeatAssignment, 
                 WHERE sa.schedule.id = :scheduleId AND sa.userId = :userId AND sa.status = 'HOLD'
             """)
     List<SeatAssignment> findUserHoldsForUpdate(
+            @Param("scheduleId") Long scheduleId,
+            @Param("userId") Long userId
+    );
+
+    @Query("""
+                SELECT sa
+                FROM SeatAssignment sa
+                WHERE sa.schedule.id = :scheduleId AND sa.userId = :userId AND sa.status = 'HOLD'
+            """)
+    List<SeatAssignment> findUserHolds(
             @Param("scheduleId") Long scheduleId,
             @Param("userId") Long userId
     );

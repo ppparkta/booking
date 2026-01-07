@@ -2,8 +2,6 @@ package com.datarize.service;
 
 import com.datarize.domain.seat.Seat;
 import com.datarize.domain.seat.SeatAssignment;
-import com.datarize.domain.seat.SeatStatus;
-import com.datarize.domain.seat.SeatType;
 import com.datarize.dto.request.SeatHoldRequest;
 import com.datarize.exception.custom.InvalidRequestException;
 import com.datarize.exception.custom.NotFoundException;
@@ -12,6 +10,7 @@ import com.datarize.repository.ScheduleRepository;
 import com.datarize.repository.SeatAssignmentRepository;
 import com.datarize.repository.SeatRepository;
 import com.datarize.repository.UserRepository;
+import com.datarize.service.redis.SeatHoldRedisService;
 import jakarta.transaction.Transactional;
 import java.time.LocalDateTime;
 import java.util.HashSet;
@@ -20,6 +19,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
+
+import com.datarize.domain.seat.SeatType;
 
 @Service
 public class SeatHoldService {
@@ -31,22 +32,61 @@ public class SeatHoldService {
     private final SeatAssignmentRepository seatAssignmentRepository;
     private final ScheduleRepository scheduleRepository;
     private final UserRepository userRepository;
+    private final SeatHoldRedisService seatHoldRedisService;
+    private SeatHoldService self;
 
     public SeatHoldService(SeatRepository seatRepository, SeatAssignmentRepository seatAssignmentRepository,
-                           ScheduleRepository scheduleRepository, UserRepository userRepository) {
+                           ScheduleRepository scheduleRepository, UserRepository userRepository,
+                           SeatHoldRedisService seatHoldRedisService) {
         this.seatRepository = seatRepository;
         this.seatAssignmentRepository = seatAssignmentRepository;
         this.scheduleRepository = scheduleRepository;
         this.userRepository = userRepository;
+        this.seatHoldRedisService = seatHoldRedisService;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setSelf(SeatHoldService self) {
+        this.self = self;
+    }
+
+    /**
+     * 좌석 홀딩
+     */
+    public void hold(Long scheduleId, SeatHoldRequest request) {
+        validateHoldRequest(scheduleId, request);
+
+        seatHoldRedisService.releaseUserHolds(scheduleId, request.userId());
+
+        boolean holdSuccess = seatHoldRedisService.holdSeats(scheduleId, request.userId(), request.seatIds());
+        if (!holdSuccess) {
+            throw new SeatUnavailableException("이미 선택된 좌석이 포함되어 있습니다.");
+        }
+
+        // 여기부터 트랜잭션 시작함
+        try {
+            self.syncHoldToDatabaseWithTransaction(scheduleId, request.userId(), request.seatIds());
+        } catch (Exception e) {
+            seatHoldRedisService.releaseSeats(scheduleId, request.seatIds());
+            throw new SeatUnavailableException("유효하지 않은 좌석이 포함되어 있습니다.");
+        }
     }
 
     @Transactional
-    public void hold(Long scheduleId, SeatHoldRequest request) {
-        validateHoldRequest(scheduleId, request);
-        List<SeatAssignment> targets = loadHoldableSeats(scheduleId, request.seatIds());
+    public void syncHoldToDatabaseWithTransaction(Long scheduleId, Long userId, List<Long> seatIds) {
+        LocalDateTime now = LocalDateTime.now();
 
-        replacePreviousHolds(scheduleId, request.userId());
-        holdSeats(targets, request.userId());
+        List<SeatAssignment> previousHolds = seatAssignmentRepository.findUserHolds(scheduleId, userId);
+        previousHolds.forEach(SeatAssignment::releaseImmediately);
+
+        List<SeatAssignment> assignments = seatAssignmentRepository.findAllByScheduleIdAndSeatIdIn(scheduleId, seatIds);
+
+        if (assignments.size() != seatIds.size()) {
+            throw new InvalidRequestException("존재하지 않는 좌석이 포함되어 있습니다.");
+        }
+
+        int groupSize = seatIds.size();
+        assignments.forEach(assignment -> assignment.hold(userId, groupSize, now));
     }
 
     private void validateHoldRequest(Long scheduleId, SeatHoldRequest request) {
@@ -107,44 +147,4 @@ public class SeatHoldService {
         }
     }
 
-    private List<SeatAssignment> loadHoldableSeats(Long scheduleId, List<Long> seatIds) {
-        List<SeatAssignment> assignments = seatAssignmentRepository.findAllForUpdate(scheduleId, seatIds);
-
-        validateSeatExistence(assignments, seatIds);
-        validateSeatAvailability(assignments);
-
-        return assignments;
-    }
-
-    private void validateSeatExistence(List<SeatAssignment> assignments, List<Long> seatIds) {
-        if (assignments.size() != seatIds.size()) {
-            throw new InvalidRequestException("존재하지 않는 좌석이 포함되어 있습니다.");
-        }
-    }
-
-    private void validateSeatAvailability(List<SeatAssignment> assignments) {
-        LocalDateTime now = LocalDateTime.now();
-
-        for (SeatAssignment sa : assignments) {
-            sa.releaseIfExpired(now);
-
-            if (sa.getStatus() != SeatStatus.AVAILABLE) {
-                throw new SeatUnavailableException("이미 선택된 좌석이 포함되어 있습니다.");
-            }
-        }
-    }
-
-    private void replacePreviousHolds(Long scheduleId, Long userId) {
-        seatAssignmentRepository.findUserHoldsForUpdate(scheduleId, userId)
-                .forEach(SeatAssignment::releaseImmediately);
-    }
-
-    private void holdSeats(List<SeatAssignment> seats, Long userId) {
-        LocalDateTime now = LocalDateTime.now();
-        int groupSize = seats.size();
-
-        seats.forEach(seat -> {
-            seat.hold(userId, groupSize, now);
-        });
-    }
 }
