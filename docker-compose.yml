@@ -17,6 +17,9 @@ services:
     command:
       - --character-set-server=utf8mb4
       - --collation-server=utf8mb4_unicode_ci
+      - --performance_schema=OFF        # 메모리 절약 핵심
+      - --innodb_buffer_pool_size=128M  # 버퍼 풀 크기 축소 (기본값은 큼)
+      - --max_connections=50
     healthcheck:
       test:
         [
